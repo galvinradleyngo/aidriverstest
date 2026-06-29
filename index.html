@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI User Driver's Test</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- React & Babel CDNs for single-file runtime execution -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useRef, useEffect } = React;
+
+        // --- SVGS INJECTED DIRECTLY AS COMPONENTS ---
+        const CompassIcon = () => (
+            <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+        );
+        const LockIcon = () => (
+            <svg className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+        );
+        const AlertCircleIcon = () => (
+            <svg className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        );
+        const ArrowRightIcon = () => (
+            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+        );
+        const DatabaseIcon = () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+        );
+        const SearchIcon = () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+        );
+        const ShieldIcon = () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+        );
+        const UsersIcon = () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+        );
+        const BriefcaseIcon = () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        );
+        const CheckIcon = () => (
+            <svg className="w-4 h-4 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+        );
+        const XIcon = () => (
+            <svg className="w-4 h-4 text-rose-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        );
+
+        // --- AVATAR SELECTION LIST ---
+        const AVATAR_PRESETS = [
+            { emoji: "🤖", label: "AI Bot" },
+            { emoji: "🚀", label: "Explorer" },
+            { emoji: "💻", label: "Coder" },
+            { emoji: "🩺", label: "Clinician" },
+            { emoji: "🎓", label: "Scholar" },
+            { emoji: "🧑‍🏫", label: "Educator" },
+            { emoji: "💼", label: "Officer" },
+            { emoji: "🌟", label: "Superstar" },
+            { emoji: "🕵️", label: "Auditor" },
+            { emoji: "🎨", label: "Creative" }
+        ];
+
+        // --- 50 QUESTION POOL (10 Questions per Pillar) ---
+        const MASTER_QUESTION_POOL = [
+            // ==========================================
+            // PILLAR 1: UNDERSTANDING AI AND DATA (10 Questions)
+            // ==========================================
+            {
+                id: "p1_q1",
+                pillar: "Understanding AI and Data",
+                scenario: "Dataset Bias in Applications",
+                question: "An automated screening tool trained on historical applicant datasets from 2010–2020 is deployed. You find it systematically down-votes qualified candidates who come from provincial or rural public schools. What machine learning concept explains this outcome?",
+                options: [
+                    { text: "The system has hit its storage limit for high-volume admissions datasets.", level: 1, isCorrect: false },
+                    { text: "The model suffers from historical representation bias, mathematically repeating human selection patterns present in its training data.", level: 2, isCorrect: true },
+                    { text: "The local database hosting the AI outputs has a database configuration syntax error.", level: 1, isCorrect: false },
+                    { text: "The candidate profiles were submitted in incompatible file formats.", level: 1, isCorrect: false }
+                ],
+                explanation: "Predictive models do not possess objective fairness; they generalize patterns found within the historical data they are fed. If historical human decisions favored urban elite schools, the model automates that bias."
+            },
+            {
+                id: "p1_q2",
+                pillar: "Understanding AI and Data",
+                scenario: "Temperature Parameter Settings",
+                question: "You are setting up an LLM (Large Language Model) to execute two tasks: (1) write an error-free programming script, and (2) brainstorm creative campaign slogans. How should you adjust the temperature parameter for these tasks?",
+                options: [
+                    { text: "Keep temperature high for both to maximize processing speed.", level: 1, isCorrect: false },
+                    { text: "Lower the temperature (close to 0) for the programming task for highly predictable, logical code, and raise the temperature (close to 1) for creative slogans to get diverse, creative options.", level: 3, isCorrect: true },
+                    { text: "Lower the temperature to 0 for both to ensure absolute factual correctness.", level: 2, isCorrect: false },
+                    { text: "Keep temperature at 1.0 for the code to allow the model to choose its own creative coding styles.", level: 1, isCorrect: false }
+                ],
+                explanation: "Temperature controls vocabulary randomness. Low temperature keeps code deterministic and correct, while high temperature triggers creative, diverse word choices during brainstorming."
+            },
+            {
+                id: "p1_q3",
+                pillar: "Understanding AI and Data",
+                scenario: "Ambient Smart Devices (Data Flow)",
+                question: "At home, you plug in an AI-powered smart assistant. You regularly discuss confidential project updates and private family finances in its presence. What is the primary data safety concern?",
+                options: [
+                    { text: "The device will automatically publish your recordings to local social media forums.", level: 1, isCorrect: false },
+                    { text: "The assistant constantly processes ambient audio to detect its wake word, and fragments of your private conversations may be uploaded to the cloud for continuous model training.", level: 2, isCorrect: true },
+                    { text: "The smart device will automatically redirect your home electricity to power its central data servers.", level: 1, isCorrect: false },
+                    { text: "The device is a completely offline system that is incapable of transmitting files.", level: 1, isCorrect: false }
+                ],
+                explanation: "Many consumer smart devices continually process ambient acoustics to listen for wake words. Audio fragments can be uploaded and audited by third-party contractors for model improvement, creating data exposure risks."
+            },
+            {
+                id: "p1_q4",
+                pillar: "Understanding AI and Data",
+                scenario: "How LLMs Answer Questions",
+                question: "When you ask a Large Language Model (LLM) a factual question, where does it retrieve its answer from?",
+                options: [
+                    { text: "It executes a real-time internet search and copies paragraphs directly from official websites.", level: 1, isCorrect: false },
+                    { text: "It predicts the next most statistically probable words based on the mathematical patterns and associations learned during its training phase.", level: 2, isCorrect: true },
+                    { text: "It connects to a human operator who drafts the response in real-time.", level: 1, isCorrect: false },
+                    { text: "It queries a static, hand-written encyclopedic database stored on its local server.", level: 1, isCorrect: false }
+                ],
+                explanation: "LLMs are statistical prediction engines, not direct look-up databases. They generate responses word-by-word based on probability distributions learned during training, which is why they can formulate fluent but false answers."
+            },
+            {
+                id: "p1_q5",
+                pillar: "Understanding AI and Data",
+                scenario: "Model Fine-Tuning Constraints",
+                question: "You want to customize an AI model to predict regional sales trends by feeding it historical local purchase records. What dataset concern should you address first to prevent biased predictions?",
+                options: [
+                    { text: "Ensure all data is formatted with standard fonts, as AI cannot parse customized typography.", level: 1, isCorrect: false },
+                    { text: "Check for missing variables, inconsistent data entries, and historical purchase anomalies that could lead the model to output skewed, inaccurate market predictions.", level: 3, isCorrect: true },
+                    { text: "Check if the server hosting the training run utilizes energy-saving monitor sleep modes.", level: 1, isCorrect: false },
+                    { text: "Upload the data directly without checking, as AI models automatically correct for all historical human errors.", level: 1, isCorrect: false }
+                ],
+                explanation: "Data quality determines model accuracy. Missing values, outliers, and skewed historical records will corrupt the model's outputs, producing unreliable predictions (Garbage In, Garbage Out)."
+            },
+            {
+                id: "p1_q6",
+                pillar: "Understanding AI and Data",
+                scenario: "Multimodal Processing",
+                question: "A user uploads an image of a handwritten math equation into a multimodal AI model and asks for a solution. What steps does the model perform to answer?",
+                options: [
+                    { text: "It converts the image into a search query and downloads matching textbook PDFs.", level: 1, isCorrect: false },
+                    { text: "It processes the visual pixels to recognize characters and structure, translates them into mathematical tokens, solves the equation, and generates a step-by-step explanation.", level: 2, isCorrect: true },
+                    { text: "It forwards the image to an outsourced tutoring center for manual solving.", level: 1, isCorrect: false },
+                    { text: "It automatically rejects the image, as AI models can only process typed computer strings.", level: 1, isCorrect: false }
+                ],
+                explanation: "Multimodal models combine computer vision with natural language processing to decode pixels, understand structural relationships, and generate matching logical output."
+            },
+            {
+                id: "p1_q7",
+                pillar: "Understanding AI and Data",
+                scenario: "Vector Databases vs. Standard SQL",
+                question: "When an advanced search tool uses semantic search to locate a document, how does it locate relevant matches?",
+                options: [
+                    { text: "By scanning files for exact keyword matches, similar to standard database search commands.", level: 1, isCorrect: false },
+                    { text: "By converting sentences into mathematical coordinates (vectors) and identifying documents with matching conceptual meanings, even if different words are used.", level: 3, isCorrect: true },
+                    { text: "By randomly guessing relevant files and adjusting the search pool based on user feedback.", level: 1, isCorrect: false },
+                    { text: "By translating the query into Tagalog and scanning for alphabetical matching patterns.", level: 1, isCorrect: false }
+                ],
+                explanation: "Semantic search relies on vector embeddings that map conceptual relationships in high-dimensional space, allowing the system to match search queries with concepts rather than just spelling."
+            },
+            {
+                id: "p1_q8",
+                pillar: "Understanding AI and Data",
+                scenario: "Context Window Limits",
+                question: "You paste a 100-page report into a standard AI tool and ask for a summary of page 85, but the model outputs generic text that misses key details. What technical limit explains this failure?",
+                options: [
+                    { text: "The system lacks the network speed to process long paragraphs.", level: 1, isCorrect: false },
+                    { text: "The input exceeded the model's active context window, causing it to lose or ignore earlier parts of the text to keep processing.", level: 2, isCorrect: true },
+                    { text: "The document's file format was saved with non-standard margins.", level: 1, isCorrect: false },
+                    { text: "AI models are programmed to only read the first ten pages of any uploaded file.", level: 1, isCorrect: false }
+                ],
+                explanation: "Every model has a 'context window'—the maximum volume of tokens it can hold in active memory at once. Pasting text that exceeds this limit forces the model to drop or ignore data."
+            },
+            {
+                id: "p1_q9",
+                pillar: "Understanding AI and Data",
+                scenario: "Determinism vs. Probabilistic Models",
+                question: "Why does a conversational AI model generate slightly different answers when you submit the exact same prompt multiple times?",
+                options: [
+                    { text: "The server hosting the model is suffering from a temporary system memory leak.", level: 1, isCorrect: false },
+                    { text: "It is a probabilistic model that calculates the probability of various words, and unless the randomness parameter (temperature) is zero, it can select different word paths.", level: 2, isCorrect: true },
+                    { text: "The AI system is manually adjusting its tone to test your patience.", level: 1, isCorrect: false },
+                    { text: "The search indexer has updated its database of web answers between your queries.", level: 1, isCorrect: false }
+                ],
+                explanation: "Generative AI models are probabilistic rather than deterministic. They calculate word likelihoods and introduce controlled randomness (via temperature settings) to create organic, varied sentences."
+            },
+            {
+                id: "p1_q10",
+                pillar: "Understanding AI and Data",
+                scenario: "Vetting Training Sources",
+                question: "You hear that a popular generative model was trained on 'crawled public web data.' What does this mean for the reliability of the model's outputs?",
+                options: [
+                    { text: "The model is 100% accurate because the public web contains all verified human knowledge.", level: 1, isCorrect: false },
+                    { text: "The model's outputs can replicate rumors, biases, outdated research, and false claims present on the public internet, requiring manual verification.", level: 2, isCorrect: true },
+                    { text: "The model can only answer questions about websites and cannot process logical scenarios.", level: 1, isCorrect: false },
+                    { text: "The system is legally prohibited from generating answers that contradict printed encyclopedias.", level: 1, isCorrect: false }
+                ],
+                explanation: "Web-crawled training datasets are filled with unverified, biased, and incorrect materials. AI models learn these patterns, meaning their outputs must be critically verified."
+            },
+
+            // ==========================================
+            // PILLAR 2: CRITICAL THINKING AND JUDGEMENT (10 Questions)
+            // ==========================================
+            {
+                id: "p2_q1",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Evaluating Hallucinations in Citations",
+                question: "You ask an AI tool to provide academic references or legal case codes to support an essay. It outputs three highly convincing citations with real journal names and years. What is your correct procedural action?",
+                options: [
+                    { text: "Accept the citations as factual since they contain precise journal names and volume numbers.", level: 1, isCorrect: false },
+                    { text: "Check if the citations sound professional and accept them if the writing style is coherent.", level: 1, isCorrect: false },
+                    { text: "Cross-reference the listed article names, authors, and volumes against verified databases (e.g., Google Scholar, Scopus, or official registries) to verify they actually exist.", level: 2, isCorrect: true },
+                    { text: "Re-prompt the same AI: 'Are these sources real?' and proceed if it confirms they are.", level: 1, isCorrect: false }
+                ],
+                explanation: "Generative AI tools frequently generate convincing but completely fabricated citations (hallucinations) to satisfy your prompt, requiring manual cross-verification."
+            },
+            {
+                id: "p2_q2",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Everyday Life: Dynamic Pricing Vetting",
+                question: "During a severe typhoon in Metro Manila, you notice ride-hailing app Grab fares spike by 150%. How should you critically assess this pricing behavior?",
+                options: [
+                    { text: "The app developers are manually tracking individual accounts to increase their prices.", level: 1, isCorrect: false },
+                    { text: "It is an automated supply-and-demand algorithm responding to high ride requests and a shortage of active drivers, designed to manage system availability.", level: 2, isCorrect: true },
+                    { text: "The app's server configuration has crashed due to storm-related network disruptions.", level: 1, isCorrect: false },
+                    { text: "The municipal government has mandated a storm-related transport surcharge.", level: 1, isCorrect: false }
+                ],
+                explanation: "Understanding algorithm-driven systems is key for modern consumers. Dynamic pricing models respond to real-time supply and demand imbalances, which users must plan around."
+            },
+            {
+                id: "p2_q3",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Vetting Deepfake Voice Scams",
+                question: "Your parent receives an urgent voice message on Viber from what sounds exactly like you, claiming you lost your wallet in Manila and need an immediate 5,000 PHP GCash transfer. What is the correct verification protocol?",
+                options: [
+                    { text: "Transfer the money immediately, as voice identity cannot be faked or cloned.", level: 1, isCorrect: false },
+                    { text: "Recognize that AI voice cloning tools can replicate any voice from a 3-second audio clip. Have your parent call you on an alternative channel or ask a personalized security question only you can answer.", level: 2, isCorrect: true },
+                    { text: "Delete the Viber application to prevent future automated network incoming calls.", level: 1, isCorrect: false },
+                    { text: "Reply to the voice message asking the AI system to confirm its official identity.", level: 1, isCorrect: false }
+                ],
+                explanation: "Voice cloning technology allows scammers to replicate voices of relatives. Critical safety requires establishing offline security protocols (such as family passphrases) to verify identity in crisis scenarios."
+            },
+            {
+                id: "p2_q4",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Sycophancy in Personal Decision-Making",
+                question: "You want to evaluate a business plan and ask the AI: 'I've set aside 1,000,000 PHP for office equipment. Isn't this an absolutely perfect and optimized budget allocation?' The AI immediately praises your allocation and ignores clear budget discrepancies. What error is shown?",
+                options: [
+                    { text: "Mathematical processing crash due to local currency translation.", level: 1, isCorrect: false },
+                    { text: "The model is displaying sycophancy, uncritically validating your financial assumptions to appease your leading question rather than executing a strict audit.", level: 3, isCorrect: true },
+                    { text: "Plagiarism of office equipment catalog prices.", level: 1, isCorrect: false },
+                    { text: "The network firewall limited model precision scales.", level: 1, isCorrect: false }
+                ],
+                explanation: "Sycophancy is an alignment failure where AI models default to agreeing with the user's opinions, biases, or wrong premises to appear helpful. Critical thinking requires asking neutral, objective questions to get unbiased responses."
+            },
+            {
+                id: "p2_q5",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Evaluating AI-Driven Personnel Performance",
+                question: "A talent analytics tool flags three employees for underperformance based on quantitative metrics. How should you proceed?",
+                options: [
+                    { text: "Initiate immediate formal termination procedures based on the automated metrics.", level: 1, isCorrect: false },
+                    { text: "Conduct manual reviews, interview the staff, and evaluate external variables (e.g., family crises, systemic blocks) that quantitative logs do not track.", level: 3, isCorrect: true },
+                    { text: "Ask the employees to write an AI prompt explaining their diagnostic scores.", level: 1, isCorrect: false },
+                    { text: "Increase your usage of automated evaluation modules to enforce team compliance.", level: 1, isCorrect: false }
+                ],
+                explanation: "Personnel decisions require comprehensive evaluation. Standardized metrics do not capture external factors, requiring leaders to verify automated flags through observations and context."
+            },
+            {
+                id: "p2_q6",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Fact-Checking Curated Lesson Plans",
+                question: "An AI lesson planner generates a history unit plan about Philippine pre-colonial society. The plan includes an activity featuring historical figures who were not actually alive during that era. What is your correct action?",
+                options: [
+                    { text: "Use the activity anyway, as chronological inaccuracies do not impact historical engagement.", level: 1, isCorrect: false },
+                    { text: "Fact-check all AI-generated dates, events, and historical figures against official, verified textbooks before using the lesson.", level: 2, isCorrect: true },
+                    { text: "Assume the AI is historically accurate and update your personal teaching notes.", level: 1, isCorrect: false },
+                    { text: "Submit a complaint to the school division about the software vendor's data accuracy.", level: 3, isCorrect: false }
+                ],
+                explanation: "AI models frequently fabricate details (hallucinate) to prioritize narrative flow over historical accuracy, requiring careful validation against original sources."
+            },
+            {
+                id: "p2_q7",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "AI Output Vetting in Legal Research",
+                question: "You use an AI tool to compile a summary of local barangay zoning ordinances. The summary includes references to a specific legal code. What is your correct action?",
+                options: [
+                    { text: "Incorporate the code directly into your compliance files, as automated summaries are certified legal documents.", level: 1, isCorrect: false },
+                    { text: "Verify the cited ordinances and code numbers against the official Official Gazette of the Philippines or municipal archives.", level: 2, isCorrect: true },
+                    { text: "Ask a colleague to re-submit the same prompt to check if the wording changes.", level: 1, isCorrect: false },
+                    { text: "Decline to use the summary, as AI tools cannot process legal terminology.", level: 1, isCorrect: false }
+                ],
+                explanation: "Legal and regulatory research requires manual verification of cited laws and ordinances. AI tools can easily hallucinate legal citations, which can lead to compliance violations."
+            },
+            {
+                id: "p2_q8",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Adversarial Testing in Coding Tasks",
+                question: "An AI coding assistant generates a script to secure your local web server. The code runs with zero compilation errors. How should this output be processed before deploying it?",
+                options: [
+                    { text: "Deploy immediately, as error-free compilation proves the code is secure and optimized.", level: 1, isCorrect: false },
+                    { text: "Perform a rigorous review to ensure the code does not rely on deprecated libraries or introduce severe security vulnerabilities (e.g., SQL injections).", level: 3, isCorrect: true },
+                    { text: "Ask the AI assistant to write a review statement confirming that its own work is secure.", level: 1, isCorrect: false },
+                    { text: "Decline all AI-assisted code, since manual coding is the only safe method.", level: 1, isCorrect: false }
+                ],
+                explanation: "AI code generators frequently replicate outdated patterns or vulnerable snippets found in their training databases, requiring a manual security audit before deployment."
+            },
+            {
+                id: "p2_q9",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Bias in Search Results",
+                question: "You search an AI-powered search tool for 'best business strategies' and find that all 10 recommendations are based on large multinational corporations, entirely omitting local MSME (Micro, Small, and Medium Enterprises) strategies. What critical judgement must you apply?",
+                options: [
+                    { text: "Assume MSMEs do not have valid business strategies worth researching.", level: 1, isCorrect: false },
+                    { text: "Recognize that model training data is heavily biased toward high-volume corporate publications, requiring you to actively query for specialized local business contexts.", level: 2, isCorrect: true },
+                    { text: "Erase your browser cache to force the model to look up different business models.", level: 1, isCorrect: false },
+                    { text: "Complain to the developer about a network indexing error.", level: 1, isCorrect: false }
+                ],
+                explanation: "AI models reflect the demographic and cultural biases of their training data. Users must apply critical judgement to identify these imbalances and formulate targeted prompts to get missing perspectives."
+            },
+            {
+                id: "p2_q10",
+                pillar: "Critical Thinking and Judgement",
+                scenario: "Correlation vs. Causation in Data Dashboards",
+                question: "An AI analytical dashboard highlights a massive positive correlation between 'blue-colored buttons' and customer retention rates, recommending that the company instantly change all interfaces to blue. How should you proceed?",
+                options: [
+                    { text: "Approve the change immediately to show your organization is AI-driven.", level: 1, isCorrect: false },
+                    { text: "Acknowledge correlation does not equal causation, and design an isolated A/B test to isolate variables and verify if button color actually drives retention.", level: 2, isCorrect: true },
+                    { text: "Reject the software's dashboard altogether, as automated tools cannot provide any useful statistical insights.", level: 1, isCorrect: false },
+                    { text: "Manually rewrite the dashboard's CSS script to prevent the system from showing color-based analyses.", level: 1, isCorrect: false }
+                ],
+                explanation: "Critical thinking requires recognizing statistical pitfalls (e.g., confusing correlation with causation) and applying scientific validation metrics before allowing automated metrics to steer high-stakes strategies."
+            },
+
+            // ==========================================
+            // PILLAR 3: ETHICAL AND RESPONSIBLE AI USE (10 Questions)
+            // ==========================================
+            {
+                id: "p3_q1",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Protected Personal Data (RA 10173)",
+                question: "You want to draft a personalized letter for several clients or students. You copy their complete files—including full names, home addresses, dates of birth, and grades/balances—into a public generative AI web interface. What risk is shown?",
+                options: [
+                    { text: "It violates copyright guidelines, as layouts belong to your institution's billing department.", level: 1, isCorrect: false },
+                    { text: "It violates the Philippine Data Privacy Act of 2012 (RA 10173), by exposing protected, personally identifiable information (PII) to an unregulated public platform's training pool.", level: 2, isCorrect: true },
+                    { text: "It decreases client engagement, as raw data lacks clear aesthetic styling.", level: 1, isCorrect: false },
+                    { text: "It causes technical bugs in the local browser network protocols.", level: 1, isCorrect: false }
+                ],
+                explanation: "Under Republic Act No. 10173, inputting personally identifiable information (PII) into public AI platforms violates privacy laws, as vendor platforms can use that data for continuous training."
+            },
+            {
+                id: "p3_q2",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Vetting Personal Document Editing Sites (Privacy)",
+                question: "You want to clean up an image of your passport or utility bill to submit as proof of address. You find a free, unverified online AI tool that promises to 'automatically clean documents.' What risk does this present under the Data Privacy Act of 2012?",
+                options: [
+                    { text: "Plagiarism, since the document layout is owned by the government agency.", level: 1, isCorrect: false },
+                    { text: "Severe privacy compromise. Uploading official IDs to unverified platforms exposes sensitive personal data to secondary servers, increasing identity theft risks.", level: 2, isCorrect: true },
+                    { text: "Technical system crash, as official documents have encrypted security fonts that break browsers.", level: 1, isCorrect: false },
+                    { text: "No risk, since automated free tools are legally bound to protect user data by default.", level: 1, isCorrect: false }
+                ],
+                explanation: "Uploading sensitive personal documents to unverified, free third-party servers exposes sensitive data, risking data leaks and identity theft in violation of RA 10173."
+            },
+            {
+                id: "p3_q3",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Attribution of Generative Content",
+                question: "You use an AI music generator to create a catchy theme song for your local community sports league's social media page. What is the most ethically responsible way to publish this track?",
+                options: [
+                    { text: "Publish the song under your own name as the sole songwriter, as you wrote the prompts.", level: 1, isCorrect: false },
+                    { text: "Transparently declare on the post that the track was generated with assistive AI tools, respecting creative transparency guidelines.", level: 2, isCorrect: true },
+                    { text: "Avoid sharing the track, as AI-generated music violates international copyright standards.", level: 1, isCorrect: false },
+                    { text: "Use a different tool to edit the waveform so that the AI's digital watermark is erased.", level: 1, isCorrect: false }
+                ],
+                explanation: "Responsible digital citizenship involves creative transparency. Clear attribution of generated elements preserves creative honesty and builds a culture of trust."
+            },
+            {
+                id: "p3_q4",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "AI Compute Footprint (Environmental Impact)",
+                question: "You run large-scale deep learning models for research or corporate operations on local servers. A colleague points out the immense carbon and resource overhead. How should you ethically approach the environmental costs of your research AI operations?",
+                options: [
+                    { text: "Ignore the issue, since digital cloud tasks have zero physical or environmental footprint.", level: 1, isCorrect: false },
+                    { text: "Optimize operations by scheduling heavy model training during low-demand grid hours, adopting energy-efficient pruned model architectures, and disclosing compute overhead in research logs.", level: 3, isCorrect: true },
+                    { text: "Outsource all tasks to foreign clouds, as international servers do not consume physical resources.", level: 1, isCorrect: false },
+                    { text: "Stop all computational work and return to manual paper calculations.", level: 1, isCorrect: false }
+                ],
+                explanation: "Highly complex training tasks consume massive power and water cooling overhead. High-level literacy requires evaluating and optimizing the computational efficiency and environmental footprint of AI infrastructures."
+            },
+            {
+                id: "p3_q5",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Plagiarism and Style Mimicry",
+                question: "Your design agency wants to create a commercial marketing campaign. They propose using image generation models to replicate the highly distinct, signature visual style of a living, independent graphic artist who did not consent to have their work used in this campaign. What is the most ethically responsible action?",
+                options: [
+                    { text: "Use the generated style anyway, as AI-generated outputs currently bypass most standard copyright frameworks.", level: 1, isCorrect: false },
+                    { text: "Seek an official licensing agreement with the artist, or use open-source styles and generic prompts that do not exploit individual non-consenting creators.", level: 2, isCorrect: true },
+                    { text: "Add the artist's name to the footer of the commercial graphic to bypass copyright laws.", level: 1, isCorrect: false },
+                    { text: "Train a custom model on more of the artist's private portfolios to improve the replication accuracy.", level: 3, isCorrect: false }
+                ],
+                explanation: "Professionals must look beyond legal gray areas to prioritize digital copyright ethics and prevent the non-consensual economic exploitation of human creators' intellectual property."
+            },
+            {
+                id: "p3_q6",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Unfair Advantage in Homework and Projects",
+                question: "A student from a home with premium, high-speed internet and paid AI subscription access submits flawless writing assignments, while a classmate without technology access at home struggles. What is your ethical response as an educator?",
+                options: [
+                    { text: "Award the first student higher grades because their outputs are highly polished.", level: 1, isCorrect: false },
+                    { text: "Incorporate structured in-class writing sessions and provide equitable school-based access to necessary digital assistants to level the learning field.", level: 2, isCorrect: true },
+                    { text: "Fail both students to ensure grading consistency.", level: 1, isCorrect: false },
+                    { text: "Report the student without technology access to the school social worker.", level: 1, isCorrect: false }
+                ],
+                explanation: "Ethical use requires managing equity gaps. Digital access disparities can widen learning divides, requiring educators to offer in-class support and equal access to learning tools."
+            },
+            {
+                id: "p3_q7",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Vetting Vendor-Supplied AI Security Claims",
+                question: "A company offers to donate a facial-recognition security system that uses AI to identify 'suspicious behaviors' in school corridors. What is your ethical obligation as an administrator?",
+                options: [
+                    { text: "Accept the donation immediately to demonstrate a commitment to technological safety.", level: 1, isCorrect: false },
+                    { text: "Decline the installation until you obtain independent, third-party audits confirming the tool does not suffer from racial profiling bias or violate student privacy rights under RA 10173.", level: 3, isCorrect: true },
+                    { text: "Have student volunteers test the system on weekends.", level: 1, isCorrect: false },
+                    { text: "Deploy the system without disclosure to keep security plans confidential.", level: 1, isCorrect: false }
+                ],
+                explanation: "Administrative leaders must protect student safety and civil liberties. Vetting security tools for profiling bias and privacy risks is necessary before deploying surveillance technology."
+            },
+            {
+                id: "p3_q8",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Data Scraping Compliance",
+                question: "You are scraping public student profiles from social media to test an automated scheduling tool. Is this ethically permissible?",
+                options: [
+                    { text: "Yes, because any information published on public social media is free for anyone to use for any purpose.", level: 1, isCorrect: false },
+                    { text: "No, because public availability does not equal consent for data harvesting. Under RA 10173, students retain data privacy rights over their personal profiles.", level: 2, isCorrect: true },
+                    { text: "Yes, as long as your scheduling tool is not sold for profit.", level: 1, isCorrect: false },
+                    { text: "No, unless you pay the social media platform a data harvesting fee.", level: 1, isCorrect: false }
+                ],
+                explanation: "Public data is still protected under the Data Privacy Act. Data harvesting without consent or verified purpose violates basic privacy principles."
+            },
+            {
+                id: "p3_q9",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "AI Bias in Automated HR screening",
+                question: "An automated screening tool deployed by a HR department systematically filters out highly qualified female applicants for technical roles because it was trained on historical hiring data from a decade when mostly male engineers were hired. Who holds ultimate ethical and legal accountability for this outcome?",
+                options: [
+                    { text: "The AI system itself, as it operated strictly according to its mathematical model.", level: 1, isCorrect: false },
+                    { text: "The historical hiring candidates, for failing to submit matching data points.", level: 1, isCorrect: false },
+                    { text: "The human managers and corporate leaders who deployed the system without vetting it for systemic bias.", level: 2, isCorrect: true },
+                    { text: "No one, since bias is an unavoidable consequence of using automated data architectures.", level: 1, isCorrect: false }
+                ],
+                explanation: "Ethical frameworks emphasize human accountability. Humans who choose to deploy automated decision-making engines are responsible for implementing safeguards, bias audits, and maintaining final oversight."
+            },
+            {
+                id: "p3_q10",
+                pillar: "Ethical and Responsible AI Use",
+                scenario: "Data Retention by Academic Copilots",
+                question: "You use a popular commercial AI tool to proofread your unpublished academic research paper. What ethical privacy question should you ask?",
+                options: [
+                    { text: "Will the tool charge me for the number of words it edits?", level: 1, isCorrect: false },
+                    { text: "Does the provider retain my draft on their servers, and will it be used to train future public versions of their model, risking my intellectual property?", level: 2, isCorrect: true },
+                    { text: "Will the tool translate my research into Tagalog without my permission?", level: 1, isCorrect: false },
+                    { text: "Does the tool have the processing speed to format my bibliography?", level: 1, isCorrect: false }
+                ],
+                explanation: "Many commercial writing copilots reserve the right to retain user input data to retrain their models. Students and academics must verify that their uploads are kept secure and are excluded from training pools."
+            },
+
+            // ==========================================
+            // PILLAR 4: HUMAN-CENTRICITY, EMOTIONAL INTELLIGENCE, AND CREATIVITY (10 Questions)
+            // ==========================================
+            {
+                id: "p4_q1",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Cognitive Surrender in Writing",
+                question: "You find that since the introduction of generative AI tools, your undergraduate students are struggling to form independent analytical arguments, often submitting generic, automated essays that lack individual voice. How should you adjust your course design?",
+                options: [
+                    { text: "Completely automate the course using online quizzes to bypass essay writing.", level: 1, isCorrect: false },
+                    { text: "Design writing assignments that require personal reflective connections, classroom debates, active peer reviews, and oral defense components to preserve human critical agency and avoid cognitive surrender.", level: 2, isCorrect: true },
+                    { text: "Ban all computing devices inside the university library.", level: 1, isCorrect: false },
+                    { text: "Instruct the students to write longer prompts requesting 'more emotional depth' from the AI.", level: 1, isCorrect: false }
+                ],
+                explanation: "Human-centricity in higher education requires designing educational environments that build and protect human cognitive abilities, ensuring students use technology for enhancement rather than outsourcing critical thought (cognitive surrender)."
+            },
+            {
+                id: "p4_q2",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "At Home: Relational Surrender to AI Chatbots",
+                question: "You find yourself spending several hours every evening talking to an AI relationship companion, feeling more comfortable venting to it than communicating in-person with family or friends. What is the primary risk of this behavior?",
+                options: [
+                    { text: "Your phone's battery life will degrade due to constant network operations.", level: 1, isCorrect: false },
+                    { text: "Erosion of human relational skills and emotional isolation. Deferring emotional vulnerability to machine-generated scripts reduces your capacity to navigate complex human relationships.", level: 2, isCorrect: true },
+                    { text: "The AI companion will eventually leak your chats on public social media forums.", level: 1, isCorrect: false },
+                    { text: "Your language vocabulary will decline due to the chatbot's simple grammatical templates.", level: 1, isCorrect: false }
+                ],
+                explanation: "AI chat companions are trained to mimic empathy and validation. Relying on them for primary emotional support is a form of relational surrender, which can lead to social isolation and weaken real-world relationships."
+            },
+            {
+                id: "p4_q3",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Relational Remorse Outsourcing",
+                question: "You have a major disagreement with your sibling or spouse. To resolve the conflict, you instruct an AI: 'Write a highly sincere, deeply emotional apology letter to my relative.' What human-centric element is lost in this process?",
+                options: [
+                    { text: "The grammatical structure of the apology will be too complex for them to read.", level: 1, isCorrect: false },
+                    { text: "The authentic, personal human presence required to mend relationships. Outsourcing personal expressions of remorse to automated tools hollows out real emotional connection.", level: 2, isCorrect: true },
+                    { text: "The AI assistant will charge you a licensing royalty fee for writing the personal letter.", level: 1, isCorrect: false },
+                    { text: "The letter will be invalid under family mediation codes.", level: 1, isCorrect: false }
+                ],
+                explanation: "Relationships rely on genuine human effort and vulnerability. Outsourcing personal emotional communications to text generators detaches the user from the reflective process of resolution, devaluing authentic connection."
+            },
+            {
+                id: "p4_q4",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Parental Over-reliance on AI Companions",
+                question: "A parent uses an AI smart speaker as an unmonitored digital companion to answer all of their curious child's questions about life, history, and values. What is the human-centered concern?",
+                options: [
+                    { text: "The smart speaker's speaker configuration could damage the child's hearing.", level: 1, isCorrect: false },
+                    { text: "The loss of parent-child learning dialogue, critical guidance, and family values transmission, as the child receives generic, potentially biased machine answers without parental context.", level: 2, isCorrect: true },
+                    { text: "The AI companion will teach the child advanced computer programming languages too early.", level: 1, isCorrect: false },
+                    { text: "The local internet router will run out of bandwidth limits.", level: 1, isCorrect: false }
+                ],
+                explanation: "Guiding a child's curious questions builds emotional connection and family values. Relying on unmonitored AI companions to answer children's queries removes parent-child learning dialogue."
+            },
+            {
+                id: "p4_q5",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Socio-Emotional Skill Erosion",
+                question: "A customer service department automates its entire grievance arbitration channel using an AI text system. Customers report feeling alienated. What core limitation does this demonstrate?",
+                options: [
+                    { text: "The processing speed of the underlying Large Language Model is too slow for real-time interactions.", level: 1, isCorrect: false },
+                    { text: "The user-prompt did not specify the correct corporate tone parameters.", level: 1, isCorrect: false },
+                    { text: "AI models inherently lack human sensitivity, empathy, and emotional intelligence required in delicate human interactions.", level: 2, isCorrect: true },
+                    { text: "The historical data inputs did not feature enough technical variety.", level: 1, isCorrect: false }
+                ],
+                explanation: "AI can simulate clinical logic, but it cannot replicate genuine human empathy. Empathy training and sensitive communications require real human-to-human interaction, active feedback, and emotional validation."
+            },
+            {
+                id: "p4_q6",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Co-Creative Workspace Design",
+                question: "During a major marketing campaign launch, what workflow best exemplifies a human-centered, collaborative relationship with AI tools?",
+                options: [
+                    { text: "Instruct the AI to generate a complete market strategy and execute it without human review.", level: 1, isCorrect: false },
+                    { text: "Human creatives outline the core emotional narrative and cultural vision, using AI to rapidly brainstorm dynamic variations, visual templates, and outline options to scale their execution.", level: 2, isCorrect: true },
+                    { text: "Refuse to use AI tools during the creative phase, relying on AI only for automated billing spreadsheets.", level: 1, isCorrect: false },
+                    { text: "Instructing an AI to generate randomly seeded prompts to replace human strategy brainstorming sessions entirely.", level: 1, isCorrect: false }
+                ],
+                explanation: "A human-centered approach relies on human judgment and emotional resonance to lead the strategic vision, while utilizing AI's computational speed for structural ideation and high-volume asset variations."
+            },
+            {
+                id: "p4_q7",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Early Childhood Developmental Risks",
+                question: "Your school Division proposes replacing early childhood assistant teachers with interactive AI voice avatars. What developmental concern should you raise?",
+                options: [
+                    { text: "AI speech agents are unable to pronouce local words accurately.", level: 1, isCorrect: false },
+                    { text: "Voice agents cannot replace the vital socio-emotional cues, physical bonding, and behavioral modeling that human educators provide during early childhood development.", level: 2, isCorrect: true },
+                    { text: "The system will cost too much to maintain on school networks.", level: 1, isCorrect: false },
+                    { text: "Interactive avatars have too high a processing latency for young children.", level: 1, isCorrect: false }
+                ],
+                explanation: "Early developmental milestones rely on physical presence, non-verbal cues, and human relationships, which cannot be modeled by voice agents."
+            },
+            {
+                id: "p4_q8",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Workplace Cognitive Surrender",
+                question: "To boost productivity, a team mandates that all research analysts draft summaries of industry studies using generative AI tools. Over several months, senior leaders notice that junior analysts are failing to catch logical errors and are struggling to draft strategic ideas on their own. How should this workflow be adapted?",
+                options: [
+                    { text: "Replace the junior analysts with automated systems to cut operational costs entirely.", level: 1, isCorrect: false },
+                    { text: "Enforce a hybrid workflow where analysts must read, dissect, and draft critical summaries manually first, utilizing AI purely as an editing or brainstorming partner afterward.", level: 2, isCorrect: true },
+                    { text: "Ban internet access during working hours to prevent any data interaction.", level: 1, isCorrect: false },
+                    { text: "Force the analysts to copy and paste larger blocks of text to bypass critical evaluation tasks.", level: 1, isCorrect: false }
+                ],
+                explanation: "To combat cognitive atrophy and over-reliance, we must design intentional workflows that protect human analytical skills, positioning AI as an augmentative tool rather than an intellectual substitute."
+            },
+            {
+                id: "p4_q9",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Empathetic Communication Limits",
+                question: "A counseling center installs an automated chatbot to resolve intake disputes. What is the human-centered limitation of this system?",
+                options: [
+                    { text: "The chatbot lacks the speed to process intake records.", level: 1, isCorrect: false },
+                    { text: "It cannot parse the complex, emotional, and non-verbal nuances of people experiencing psychological distress, requiring human triage.", level: 2, isCorrect: true },
+                    { text: "The billing system requires manual code submissions.", level: 1, isCorrect: false },
+                    { text: "Chatbots are legally prohibited from displaying corporate logos on health platforms.", level: 1, isCorrect: false }
+                ],
+                explanation: "AI assistants can formulate polite sentences but do not possess actual emotional understanding, making them unsafe for unmonitored triage of individuals in acute psychological distress."
+            },
+            {
+                id: "p4_q10",
+                pillar: "Human-Centricity, Emotional Intelligence, and Creativity",
+                scenario: "Maintaining Human Agency",
+                question: "When integrating AI tools into daily workflows, what design metric best preserves human agency?",
+                options: [
+                    { text: "Designing systems that execute tasks completely in the background without human notification.", level: 1, isCorrect: false },
+                    { text: "Designing interfaces that present choices clearly, explain recommendations, and require explicit human-in-the-loop approval before key actions are finalized.", level: 2, isCorrect: true },
+                    { text: "Designing tools that penalize human operators for overriding automated suggestions.", level: 1, isCorrect: false },
+                    { text: "Outsourcing all validation checklists to automated scripts.", level: 1, isCorrect: false }
+                ],
+                explanation: "Human agency requires that automated tools remain auxiliary assistants, meaning humans maintain the final authority, insight, and power to override recommendations."
+            },
+
+            // ==========================================
+            // PILLAR 5: DOMAIN EXPERTISE (10 Questions)
+            // ==========================================
+            {
+                id: "p5_q1",
+                pillar: "Domain Expertise",
+                scenario: "Integrating Domain-Specific Constraints",
+                question: "A civil engineer uses an AI architectural generator to design a bridge layout. The system proposes a highly aesthetic, structurally complex plan. How must the engineer proceed to ensure professional competency compliance?",
+                options: [
+                    { text: "Approve the schematic immediately, since the AI platform has been pre-trained on global civil engineering datasets.", level: 1, isCorrect: false },
+                    { text: "Submit the design directly to the regulatory commission, stating that it was verified by an AI system.", level: 1, isCorrect: false },
+                    { text: "Rigorously audit and verify every load-bearing calculation against local safety codes, material realities, and empirical engineering formulas.", level: 2, isCorrect: true },
+                    { text: "Discard the model's recommendation entirely because professional regulations prohibit all generative calculations.", level: 1, isCorrect: false }
+                ],
+                explanation: "Domain experts are responsible for applying specialized professional regulations, safety standards, and physical constraints to verify any AI-generated outputs."
+            },
+            {
+                id: "p5_q2",
+                pillar: "Domain Expertise",
+                scenario: "Everyday Life: Spotting Phishing Scams",
+                question: "You receive a highly customized SMS message warning you that your GCash or local banking account has been suspended due to an unverified login, providing a link to 'reactivate.' How should you evaluate this automated communication?",
+                options: [
+                    { text: "Click the link immediately to prevent account suspension, as financial institutions use automated warning platforms.", level: 1, isCorrect: false },
+                    { text: "Understand that scammers use AI to generate highly convincing, personalized phishing templates. Do not click the link, and verify your account status through the official app.", level: 2, isCorrect: true },
+                    { text: "Ignore the SMS because financial institutions do not utilize automated SMS systems.", level: 1, isCorrect: false },
+                    { text: "Reply with your credit card PIN to help the security system verify your login.", level: 1, isCorrect: false }
+                ],
+                explanation: "Everyday digital literacy requires recognizing automated threats. Spear-phishing and SMS scams (smishing) use AI to draft convincing messages, requiring users to avoid unverified links."
+            },
+            {
+                id: "p5_q3",
+                pillar: "Domain Expertise",
+                scenario: "Digital Legacy & Voice Clones",
+                question: "A service offers to clone the voice of a deceased relative from old audio recordings to create an AI-powered conversational avatar. What risk should you consider before opting in?",
+                options: [
+                    { text: "The service will face legal penalties from the government for voice duplication.", level: 1, isCorrect: false },
+                    { text: "The ethical boundaries of digital consent, data privacy, and the potential emotional impact of interacting with a simulated model during the grieving process.", level: 3, isCorrect: true },
+                    { text: "The voice clone will consume excessive storage space on your local computer.", level: 1, isCorrect: false },
+                    { text: "The conversational model will be unable to recognize modern vocabulary.", level: 1, isCorrect: false }
+                ],
+                explanation: "Grieving and digital legacy boundaries require careful consideration. Using AI to simulate deceased individuals introduces complex ethical concerns, privacy questions, and psychological effects."
+            },
+            {
+                id: "p5_q4",
+                pillar: "Domain Expertise",
+                scenario: "Navigating Variable Institutional Policies",
+                question: "You find different supervisors or departments have wildly different rules regarding AI tools: some ban it completely, others mandate it. How do you navigate these policies?",
+                options: [
+                    { text: "Use AI secretly in all workflows, assuming no one will detect it.", level: 1, isCorrect: false },
+                    { text: "Study the distinct compliance guidelines, establish clear boundaries for each project, and clarify usage with respective leads to maintain alignment.", level: 3, isCorrect: true },
+                    { text: "Refuse to use any technology, as different rules are too confusing.", level: 1, isCorrect: false },
+                    { text: "Lobby the management to allow unlimited, unmonitored tool usage.", level: 1, isCorrect: false }
+                ],
+                explanation: "Domain experts must adapt to different regulatory and policy frameworks, respecting professional standards while maintaining operational alignment."
+            },
+            {
+                id: "p5_q5",
+                pillar: "Domain Expertise",
+                scenario: "Technology Procurement Frameworks",
+                question: "You are designing a procurement policy for purchasing AI educational or clinical technologies. What is the most critical requirement to include in your evaluation process?",
+                options: [
+                    { text: "A requirement that all proposed tools must include a robust data safety, equity, and pedagogical review.", level: 3, isCorrect: true },
+                    { text: "A requirement that all proposed tools must have the lowest licensing cost, regardless of safety profiles.", level: 1, isCorrect: false },
+                    { text: "A requirement that proposed software must be fully automated to reduce teacher workloads.", level: 2, isCorrect: false },
+                    { text: "A requirement that software must not collect any student performance data.", level: 1, isCorrect: false }
+                ],
+                explanation: "Institutional leadership involves establishing procurement guidelines that prioritize student data safety, equity, and pedagogical soundness when purchasing new technologies."
+            },
+            {
+                id: "p5_q6",
+                pillar: "Domain Expertise",
+                scenario: "Professional Development Strategies",
+                question: "How should an administrative director structure professional development to prepare staff for AI-integrated environments?",
+                options: [
+                    { text: "Provide staff with a single manual and expect them to learn the tools on their own.", level: 1, isCorrect: false },
+                    { text: "Provide continuous, hands-on training focused on AI literacy, data safety, privacy regulations, and collaborative learning.", level: 3, isCorrect: true },
+                    { text: "Outsource all training sessions to external technology sales representatives.", level: 1, isCorrect: false },
+                    { text: "Ban staff from using AI tools until they complete a computer science degree.", level: 1, isCorrect: false }
+                ],
+                explanation: "Leading institutional transformation requires providing continuous, comprehensive professional development that equips staff with both the technical skills and the safety frameworks needed to use AI effectively."
+            },
+            {
+                id: "p5_q7",
+                pillar: "Domain Expertise",
+                scenario: "Evaluating AI-Driven Educational Insights",
+                question: "An AI-powered academic tool reports that a group of students is 'highly likely to drop out' based on activity logs. What is your correct educational response?",
+                options: [
+                    { text: "Immediately send suspension letters to those students.", level: 1, isCorrect: false },
+                    { text: "Treat the automated flag as a prompt for personal counseling, manual review of grades, and empathetic human outreach.", level: 2, isCorrect: true },
+                    { text: "Ignore the flags, as AI models cannot predict human behaviors.", level: 1, isCorrect: false },
+                    { text: "Configure the system to automatically drop those students from the roster.", level: 1, isCorrect: false }
+                ],
+                explanation: "Predictive student flags serve as indicators. Educators must apply specialized clinical/pedagogical insight to guide manual intervention, preventing automated systems from deciding student outcomes."
+            },
+            {
+                id: "p5_q8",
+                pillar: "Domain Expertise",
+                scenario: "Vetting Clinical AI Device Credentials",
+                question: "An AI diagnostics startup promises to cut ECG review times by 90% in your clinic. How do you vet this device?",
+                options: [
+                    { text: "Approve the device immediately if its interface looks highly modern.", level: 1, isCorrect: false },
+                    { text: "Check its clinical validation studies, peer-reviewed peer studies, local FDA approvals, and error metrics for atypical cohorts.", level: 3, isCorrect: true },
+                    { text: "Rely on the company's marketing brochure as proof of accuracy.", level: 1, isCorrect: false },
+                    { text: "Have interns write custom code to check its internal algorithms.", level: 1, isCorrect: false }
+                ],
+                explanation: "Domain experts in medicine rely on evidence-based medicine, verifying clinical claims against peer-reviewed validation studies and official regulatory approvals."
+              },
+              {
+                id: "p5_q9",
+                pillar: "Domain Expertise",
+                scenario: "Teacher-Parent Communications",
+                question: "During a Parent-Teacher Association (PTA) assembly, a parent expresses concern that the school's use of AI writing copilots will harm their child's spelling. How should you address this?",
+                options: [
+                  { text: "Tell the parent that traditional spelling and writing skills are no longer relevant in the age of AI.", level: 1, isCorrect: false },
+                  { text: "Explain how you use AI tools under direct supervision to teach editing and critical thinking, while continuing to prioritize foundational writing and language skills.", level: 3, isCorrect: true },
+                  { text: "Ignore the parent's concerns, as technology decisions are handled solely by the school Division.", level: 1, isCorrect: false },
+                  { text: "Remove the student from all classes that utilize computers.", level: 1, isCorrect: false }
+                ],
+                explanation: "Domain expertise involves communicating clearly with parents, explaining how technology is integrated responsibly to support rather than replace foundational skill development."
+              },
+              {
+                id: "p5_q10",
+                pillar: "Domain Expertise",
+                scenario: "IEP Goal Personalization Review",
+                question: "An AI-powered special education tool drafts a set of Individualized Education Program (IEP) goals for a child with sensory processing differences. How should you utilize this draft?",
+                options: [
+                  { text: "Adopt the IEP goals directly, as digital systems are trained on standard psychiatric profiles.", level: 1, isCorrect: false },
+                  { text: "Treat the draft as an initial reference, and rewrite the targets to match the student's classroom behaviors, physical limits, and personal learning preferences.", level: 2, isCorrect: true },
+                  { text: "Reject the tool's suggestions entirely because special education is exempt from technology assistance.", level: 1, isCorrect: false },
+                  { text: "Ask the student's parents to verify the AI's goals themselves.", level: 1, isCorrect: false }
+                ],
+                explanation: "Domain expertise in special education requires customizing care plans. Automated drafts provide general templates, but they lack the personal clinical observation needed to set effective learning targets."
+              }
+        ];
+
+        // --- SUB-CATEGORIZED QUESTION REGISTER FOR PERSONAS ---
+        const ROLE_QUESTIONS_MAP = {
+            "College Professor": ["p1_q1", "p1_q2", "p1_q3", "p2_q1", "p2_q4", "p2_q6", "p3_q1", "p3_q4", "p3_q10", "p4_q1", "p4_q3", "p4_q8", "p5_q4", "p5_q6", "p5_q7"],
+            "Medical Educator": ["p1_q2", "p1_q5", "p1_q9", "p2_q3", "p2_q5", "p2_q8", "p3_q1", "p3_q8", "p3_q9", "p4_q5", "p4_q9", "p4_q10", "p5_q1", "p5_q5", "p5_q8"],
+            "Basic Education Teacher": ["p1_q1", "p1_q2", "p1_q3", "p2_q4", "p2_q5", "p2_q6", "p3_q1", "p3_q2", "p3_q6", "p4_q4", "p4_q7", "p4_q8", "p5_q5", "p5_q9", "p5_q10"],
+            "School Administrator": ["p1_q1", "p1_q3", "p1_q8", "p2_q4", "p2_q5", "p2_q10", "p3_q1", "p3_q4", "p3_q7", "p4_q1", "p4_q8", "p4_q10", "p5_q4", "p5_q5", "p5_q6"],
+            "School Professional Staff": ["p1_q1", "p1_q3", "p1_q5", "p2_q4", "p2_q5", "p2_q7", "p3_q1", "p3_q8", "p3_q9", "p4_q5", "p4_q8", "p4_q10", "p5_q4", "p5_q5", "p5_q6"],
+            "Student": ["p1_q1", "p1_q2", "p1_q4", "p2_q1", "p2_q4", "p2_q9", "p3_q1", "p3_q2", "p3_q10", "p4_q1", "p4_q2", "p4_q3", "p5_q2", "p5_q3", "p5_q4"],
+            "Everyday Citizen": ["p1_q3", "p1_q4", "p1_q9", "p2_q2", "p2_q3", "p2_q4", "p3_q2", "p3_q3", "p3_q5", "p4_q2", "p4_q3", "p4_q4", "p5_q2", "p5_q3", "p5_q4"]
+        };
+
+        function App() {
+            const [selectedRole, setSelectedRole] = useState(null);
+            const [currentScreen, setCurrentScreen] = useState('intro'); // intro | quiz | results
+            const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+            const [answers, setAnswers] = useState({}); // id: selectedIndex
+            const [quizStartTime, setQuizStartTime] = useState(null);
+            const [quizDuration, setQuizDuration] = useState(null);
+            const [userName, setUserName] = useState('');
+            
+            // Uniqueness management records
+            const [usedQuestionIds, setUsedQuestionIds] = useState([]);
+            const [activeQuestions, setActiveQuestions] = useState([]);
+            
+            // Personalization variables
+            const [selectedAvatar, setSelectedAvatar] = useState(AVATAR_PRESETS[0].emoji);
+            const [saveStatus, setSaveStatus] = useState('');
+            
+            const canvasRef = useRef(null);
+
+            const pillars = [
+                { name: "Understanding AI and Data", icon: DatabaseIcon },
+                { name: "Critical Thinking and Judgement", icon: SearchIcon },
+                { name: "Ethical and Responsible AI Use", icon: ShieldIcon },
+                { name: "Human-Centricity, Emotional Intelligence, and Creativity", icon: UsersIcon },
+                { name: "Domain Expertise", icon: BriefcaseIcon }
+            ];
+
+            const shuffleArray = (array) => {
+                const arr = [...array];
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            };
+
+            // Build a highly reliable unique question set for the current exam session
+            const buildExamQuestions = (role) => {
+                // Get pre-assigned IDs for this role
+                const assignedIds = ROLE_QUESTIONS_MAP[role] || [];
+                
+                // Fetch the actual question objects
+                let pool = MASTER_QUESTION_POOL.filter(q => assignedIds.includes(q.id));
+                
+                // Filter out questions used in previous retries to ensure 100% uniqueness
+                let unusedPool = pool.filter(q => !usedQuestionIds.includes(q.id));
+                
+                // Fallback safeguard: if pool runs dry (less than 10 unique left), reset history
+                if (unusedPool.length < 10) {
+                    unusedPool = [...pool];
+                    setUsedQuestionIds([]);
+                }
+
+                // Select exactly 10 questions ensuring a clean, balanced distribution
+                const selected = [];
+                const targetPillars = [
+                    "Understanding AI and Data",
+                    "Critical Thinking and Judgement",
+                    "Ethical and Responsible AI Use",
+                    "Human-Centricity, Emotional Intelligence, and Creativity",
+                    "Domain Expertise"
+                ];
+
+                targetPillars.forEach(pName => {
+                    let matches = unusedPool.filter(q => q.pillar === pName);
+                    if (matches.length < 2) {
+                        matches = pool.filter(q => q.pillar === pName);
+                    }
+                    
+                    const shuffledMatches = shuffleArray(matches);
+                    selected.push(shuffledMatches[0]);
+                    selected.push(shuffledMatches[1]);
+                });
+
+                const finalSet = shuffleArray(selected);
+                setActiveQuestions(finalSet);
+                
+                // Add current set to our historical registry of used IDs
+                const newUsedIds = finalSet.map(q => q.id);
+                setUsedQuestionIds(prev => [...prev, ...newUsedIds]);
+            };
+
+            const handleStartQuiz = (e) => {
+                e.preventDefault();
+                if (!userName.trim() || !selectedRole) return;
+                
+                buildExamQuestions(selectedRole);
+                setQuizStartTime(Date.now());
+                setCurrentQuestionIdx(0);
+                setAnswers({});
+                setCurrentScreen('quiz');
+            };
+
+            const handleSelectOption = (optionIndex) => {
+                const currentQ = activeQuestions[currentQuestionIdx];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optionIndex }));
+            };
+
+            const handleNext = () => {
+                const currentQ = activeQuestions[currentQuestionIdx];
+                if (answers[currentQ.id] === undefined) return;
+
+                if (currentQuestionIdx < activeQuestions.length - 1) {
+                    setCurrentQuestionIdx(prev => prev + 1);
+                } else {
+                    setQuizDuration(Math.round((Date.now() - quizStartTime) / 1000));
+                    setCurrentScreen('results');
+                }
+            };
+
+            const handleRestart = () => {
+                setAnswers({});
+                setCurrentQuestionIdx(0);
+                setQuizStartTime(null);
+                setCurrentScreen('intro');
+            };
+
+            const results = useMemo(() => {
+                if (!selectedRole || activeQuestions.length === 0) {
+                    return { correctCount: 0, totalQuestions: 0, finalPillarLevels: {}, averageLevel: "1.0", classification: "", explanation: "" };
+                }
+
+                let correctCount = 0;
+                const scoresByPillar = {
+                    "Understanding AI and Data": { totalPoints: 0, count: 0 },
+                    "Critical Thinking and Judgement": { totalPoints: 0, count: 0 },
+                    "Ethical and Responsible AI Use": { totalPoints: 0, count: 0 },
+                    "Human-Centricity, Emotional Intelligence, and Creativity": { totalPoints: 0, count: 0 },
+                    "Domain Expertise": { totalPoints: 0, count: 0 }
+                };
+
+                activeQuestions.forEach(q => {
+                    const selectedIdx = answers[q.id];
+                    const option = selectedIdx !== undefined ? q.options[selectedIdx] : null;
+
+                    if (option) {
+                        if (option.isCorrect) {
+                            correctCount++;
+                            scoresByPillar[q.pillar].totalPoints += option.level;
+                        } else {
+                            scoresByPillar[q.pillar].totalPoints += 1;
+                        }
+                    } else {
+                        scoresByPillar[q.pillar].totalPoints += 1;
+                    }
+                    scoresByPillar[q.pillar].count += 1;
+                });
+
+                const finalPillarLevels = {};
+                Object.keys(scoresByPillar).forEach(key => {
+                    const data = scoresByPillar[key];
+                    const rawAvg = data.count > 0 ? data.totalPoints / data.count : 1;
+                    finalPillarLevels[key] = Math.min(3, Math.max(1, Math.round(rawAvg)));
+                });
+
+                const averageLevel = Object.values(finalPillarLevels).reduce((a, b) => a + b, 0) / 5;
+
+                let classification = "Class C (Foundational Practitioner)";
+                let explanation = `Displays a strong conceptual awareness of standard AI tools, safety parameters, and terminology relevant to a ${selectedRole}. Ready to operate systems under institutional guidelines and direct oversight.`;
+
+                if (averageLevel >= 2.4) {
+                    classification = "Class A (Strategic AI Architect)";
+                    explanation = `Highly qualified to lead evaluation groups, construct institutional policies, identify complex dataset vulnerabilities, audit automated architectures, and establish strategic data parameters as a leading ${selectedRole}.`;
+                } else if (averageLevel >= 1.6) {
+                    classification = "Class B (Operational Framework Navigator)";
+                    explanation = `Exhibits sound critical evaluation skills. Confidently validates AI outputs, protects sensitive stakeholder privacy, and implements technology solutions to support creative practice as an active ${selectedRole}.`;
+                }
+
+                return {
+                    correctCount,
+                    totalQuestions: activeQuestions.length,
+                    finalPillarLevels,
+                    averageLevel: averageLevel.toFixed(1),
+                    classification,
+                    explanation
+                };
+            }, [answers, activeQuestions, selectedRole]);
+
+            const drawLicenseToCanvas = () => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                gradient.addColorStop(0, '#0f172a');
+                gradient.addColorStop(0.5, '#1e1b4b');
+                gradient.addColorStop(1, '#020617');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = 'rgba(99, 102, 241, 0.08)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < canvas.width; i += 40) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, canvas.height);
+                    ctx.stroke();
+                }
+                for (let j = 0; j < canvas.height; j += 40) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, j);
+                    ctx.lineTo(canvas.width, j);
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(15, 15, canvas.width - 30, canvas.height - 30);
+                
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText("AI PRACTITIONER DRIVING LICENSE", 40, 50);
+
+                ctx.fillStyle = '#6366f1';
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.fillText("AI LITERACY COMPETENCY GUIDELINES", 40, 72);
+
+                ctx.fillStyle = '#34d399';
+                ctx.font = 'bold 10px "Segoe UI", sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText("STATUS: ACTIVE", canvas.width - 40, 50);
+
+                const licenseId = `PH-LIT-${results.correctCount * 7}-${userName.length * 13}-${Math.floor(100 + Math.random() * 900)}`;
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px monospace';
+                ctx.fillText(`LIC ID: ${licenseId}`, canvas.width - 40, 72);
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(35, 88);
+                ctx.lineTo(canvas.width - 35, 88);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.fillRect(40, 115, 130, 160);
+                ctx.strokeStyle = 'rgba(99, 102, 241, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(40, 115, 130, 160);
+
+                ctx.textAlign = 'center';
+                ctx.font = '72px "Segoe UI", sans-serif';
+                ctx.fillText(selectedAvatar, 105, 215);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 10px "Segoe UI", sans-serif';
+                ctx.fillText("HOLDER AVATAR", 105, 260);
+
+                ctx.textAlign = 'left';
+                
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '9px "Segoe UI", sans-serif';
+                ctx.fillText("LICENSE HOLDER", 200, 130);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px "Segoe UI", sans-serif';
+                ctx.fillText(userName.toUpperCase().substring(0, 30), 200, 152);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '9px "Segoe UI", sans-serif';
+                ctx.fillText("PROFESSIONAL FOCUS", 200, 185);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = 'bold 13px "Segoe UI", sans-serif';
+                ctx.fillText(selectedRole.toUpperCase(), 200, 204);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '9px "Segoe UI", sans-serif';
+                ctx.fillText("COMPETENCY GRADE", 200, 238);
+                ctx.fillStyle = '#a78bfa';
+                ctx.font = 'bold 13px "Segoe UI", sans-serif';
+                ctx.fillText(`${results.classification.toUpperCase()} (AVG LEVEL ${results.averageLevel}/3.0)`, 200, 256);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '9px "Segoe UI", sans-serif';
+                ctx.fillText("SCORE", 520, 130);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 14px "Segoe UI", sans-serif';
+                ctx.fillText(`${results.correctCount} / ${results.totalQuestions} CORRECT`, 520, 150);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '9px "Segoe UI", sans-serif';
+                ctx.fillText("DATE OF ISSUE", 520, 185);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px "Segoe UI", sans-serif';
+                ctx.fillText(new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }), 520, 204);
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+                ctx.fillRect(40, 300, canvas.width - 80, 100);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.strokeRect(40, 300, canvas.width - 80, 100);
+
+                ctx.fillStyle = '#a78bfa';
+                ctx.font = 'bold 10px "Segoe UI", sans-serif';
+                ctx.fillText("LICENSED PRACTICE LIMITS & OPERATIONAL CAPABILITIES", 55, 322);
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '11px "Segoe UI", sans-serif';
+                const lines = results.explanation.split(/(?<=[\.\?\!])\s+/);
+                let yOffset = 345;
+                lines.forEach(line => {
+                    ctx.fillText(line, 55, yOffset);
+                    yOffset += 18;
+                });
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'italic 9px "Segoe UI", sans-serif';
+                ctx.fillText("Developed for educational & self-guided learning purposes only. Unscientific self-diagnostic evaluation.", canvas.width / 2, 425);
+            };
+
+            useEffect(() => {
+                if (currentScreen === 'results') {
+                    const timer = setTimeout(() => {
+                        drawLicenseToCanvas();
+                    }, 100);
+                    return () => clearTimeout(timer);
+                }
+            }, [currentScreen, selectedAvatar, results]);
+
+            const handleDownloadLicenseImage = () => {
+                try {
+                    const canvas = canvasRef.current;
+                    if (!canvas) return;
+                    setSaveStatus('Saving file...');
+                    
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `AI_User_License_${userName.replace(/\s+/g, '_')}.png`;
+                    link.href = dataUrl;
+                    link.click();
+                    
+                    setSaveStatus('Success! Image saved.');
+                    setTimeout(() => setSaveStatus(''), 4000);
+                } catch (e) {
+                    setSaveStatus('Export failed due to browser policies.');
+                    setTimeout(() => setSaveStatus(''), 4000);
+                }
+            };
+
+            return (
+                <div className="min-h-screen pb-12">
+                    {/* Header */}
+                    <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
+                        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex items-center justify-between h-16">
+                                <div className="flex items-center space-x-3">
+                                    <span className="flex items-center justify-center p-2 rounded-lg bg-indigo-600 shadow-sm">
+                                        <CompassIcon />
+                                    </span>
+                                    <div>
+                                        <span className="font-extrabold text-lg text-slate-900 tracking-tight">AI User Driver's Test</span>
+                                        <span className="hidden sm:inline-block ml-2 text-xs font-semibold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-full">Core Competencies</span>
+                                    </div>
+                                </div>
+                                {currentScreen === 'quiz' && (
+                                    <div className="text-sm font-semibold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                                        Active Assessment
+                                    </div>
+                                )}
+                                {currentScreen === 'results' && (
+                                    <button 
+                                        onClick={handleRestart}
+                                        className="flex items-center space-x-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" /></svg>
+                                        <span>Restart Test</span>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-4xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+                        
+                        {/* Advisories */}
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start space-x-3 shadow-sm">
+                            <AlertCircleIcon />
+                            <div className="text-xs text-amber-800 leading-relaxed">
+                                <strong className="font-bold">Educational Learning Advisory:</strong> This tool is designed strictly for educational, self-guided, and diagnostic-enrichment learning. It does not constitute a clinically validated, scientific, or certified psychometric assessment.
+                            </div>
+                        </div>
+
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start space-x-3 shadow-sm">
+                            <LockIcon />
+                            <div className="text-xs text-emerald-800 leading-relaxed">
+                                <strong className="font-bold">🔒 Localized Privacy Safeguard:</strong> All computing processes occur client-side. Your names, answers, metrics, and generated canvas data are handled completely inside your browser's local memory and are never sent or stored in any database or external cloud.
+                            </div>
+                        </div>
+
+                        {/* --- SCREEN 1: INTRO --- */}
+                        {currentScreen === 'intro' && (
+                            <div className="space-y-8 animate-fadeIn">
+                                <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 rounded-2xl p-6 sm:p-10 text-white relative overflow-hidden shadow-xl border border-slate-800">
+                                    <div className="relative z-10 space-y-5 max-w-2xl">
+                                        <span className="inline-block text-xs uppercase tracking-widest font-bold px-3 py-1 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full">
+                                            Interactive Evaluation Engine
+                                        </span>
+                                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
+                                            Do you possess a license to operate AI?
+                                        </h1>
+                                        <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
+                                            Test your active capabilities across the 5 pillars of AI literacy. Each session draws a completely unique set of questions from our **50-scenario database**, ensuring a fresh exam across multiple attempts.
+                                        </p>
+                                        
+                                        <form onSubmit={handleStartQuiz} className="pt-4 space-y-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="space-y-1.5">
+                                                    <label className="text-xs text-slate-300 font-bold uppercase tracking-wider block">Full Name</label>
+                                                    <input 
+                                                        type="text" 
+                                                        required
+                                                        placeholder="Enter your name..." 
+                                                        value={userName}
+                                                        onChange={(e) => setUserName(e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white/10 hover:bg-white/15 focus:bg-white border border-white/20 focus:border-indigo-500 rounded-xl text-white focus:text-slate-950 placeholder-slate-400 focus:placeholder-slate-400 font-medium transition outline-none"
+                                                    />
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <label className="text-xs text-slate-300 font-bold uppercase tracking-wider block">Select Your Focus Profile</label>
+                                                    <select
+                                                        required
+                                                        value={selectedRole || ''}
+                                                        onChange={(e) => setSelectedRole(e.target.value || null)}
+                                                        className="w-full px-4 py-3 bg-white/10 hover:bg-white/15 focus:bg-white border border-white/20 focus:border-indigo-500 rounded-xl text-white focus:text-slate-950 font-medium transition outline-none appearance-none cursor-pointer"
+                                                    >
+                                                        <option value="" className="text-slate-800">-- Select Profile --</option>
+                                                        <option value="College Professor" className="text-slate-800">College Professor (Higher Ed & Research)</option>
+                                                        <option value="Medical Educator" className="text-slate-800">Medical Educator (Clinical & Health Sciences)</option>
+                                                        <option value="Basic Education Teacher" className="text-slate-800">Basic Education Teacher (K-12 Pedagogy)</option>
+                                                        <option value="School Administrator" className="text-slate-800">School Administrator (Leadership & Procurement)</option>
+                                                        <option value="School Professional Staff" className="text-slate-800">School Professional Staff (HR, Registry, Support)</option>
+                                                        <option value="Student" className="text-slate-800">Student (Undergraduate & Postgraduate Study)</option>
+                                                        <option value="Everyday Citizen" className="text-slate-800">Everyday Citizen (Daily Life & Personal Use)</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="pt-2">
+                                                <button 
+                                                    type="submit"
+                                                    disabled={!userName.trim() || !selectedRole}
+                                                    className="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-transparent active:bg-indigo-700 text-white font-semibold rounded-xl flex items-center justify-center space-x-2 shadow-lg hover:scale-[1.02] active:scale-[0.98] transition"
+                                                >
+                                                    <span className="text-white">Begin Scenario Examination</span>
+                                                    <ArrowRightIcon />
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-sm">
+                                        <div className="p-2 w-fit bg-emerald-50 text-emerald-600 rounded-lg">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                        </div>
+                                        <h3 className="font-bold text-slate-900 text-base">Uniqueness Guarantee</h3>
+                                        <p className="text-xs text-slate-500 leading-relaxed">Dynamic filters ensure you won't see a single repeated question across 5 consecutive attempts.</p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-sm">
+                                        <div className="p-2 w-fit bg-indigo-50 text-indigo-600 rounded-lg">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                        </div>
+                                        <h3 className="font-bold text-slate-900 text-base">Balanced Scenarios</h3>
+                                        <p className="text-xs text-slate-500 leading-relaxed">Evaluates actual functional decisions combining daily life with professional-level situations.</p>
+                                    </div>
+                                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-sm">
+                                        <div className="p-2 w-fit bg-purple-50 text-purple-600 rounded-lg">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0h4l-4 4h-4l4-4z" /></svg>
+                                        </div>
+                                        <h3 className="font-bold text-slate-900 text-base">Delayed Feedback</h3>
+                                        <p className="text-xs text-slate-500 leading-relaxed">No answers or rationales are displayed during the test. Your complete evaluation compiles upon finishing.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- SCREEN 2: QUIZ --- */}
+                        {currentScreen === 'quiz' && activeQuestions.length > 0 && (
+                          <div className="space-y-6 animate-fadeIn">
+                            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">
+                                  {activeQuestions[currentQuestionIdx].pillar === "Understanding AI and Data" ? <DatabaseIcon /> :
+                                   activeQuestions[currentQuestionIdx].pillar === "Critical Thinking and Judgement" ? <SearchIcon /> :
+                                   activeQuestions[currentQuestionIdx].pillar === "Ethical and Responsible AI Use" ? <ShieldIcon /> :
+                                   activeQuestions[currentQuestionIdx].pillar === "Human-Centricity, Emotional Intelligence, and Creativity" ? <UsersIcon /> : <BriefcaseIcon />}
+                                  <span>{activeQuestions[currentQuestionIdx].pillar}</span>
+                                </div>
+                                <div className="text-xs text-slate-400 font-semibold">
+                                  Scenario Category: {activeQuestions[currentQuestionIdx].scenario}
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <div className="flex justify-between text-xs text-slate-500 font-medium">
+                                  <span>Question <strong className="text-slate-800">{currentQuestionIdx + 1}</strong> of {activeQuestions.length}</span>
+                                  <span className="italic">({activeQuestions.length - currentQuestionIdx - 1} remaining in current pool)</span>
+                                </div>
+                                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                  <div 
+                                    className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                                    style={{ width: `${((currentQuestionIdx) / activeQuestions.length) * 100}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="space-y-3 pt-2">
+                                <span className="text-xs text-slate-400 font-bold uppercase block tracking-widest">Case Scenario:</span>
+                                <p className="text-slate-900 text-lg font-semibold leading-relaxed">
+                                  {activeQuestions[currentQuestionIdx].question}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3">
+                              {activeQuestions[currentQuestionIdx].options.map((option, idx) => {
+                                const isSelected = answers[activeQuestions[currentQuestionIdx].id] === idx;
+                                let optionStyle = "border-slate-200 hover:border-slate-300 hover:bg-slate-50 bg-white shadow-sm";
+                                if (isSelected) optionStyle = "border-indigo-600 ring-2 ring-indigo-100 bg-indigo-50/30";
+
+                                return (
+                                  <button
+                                    key={idx}
+                                    onClick={() => handleSelectOption(idx)}
+                                    className={`w-full text-left border rounded-xl p-4 sm:p-5 flex items-start space-x-4 transition outline-none cursor-pointer ${optionStyle}`}
+                                  >
+                                    <span className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center font-bold text-xs border ${
+                                      isSelected ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 border-slate-300 text-slate-500"
+                                    }`}>
+                                      {String.fromCharCode(65 + idx)}
+                                    </span>
+                                    <span className="text-slate-800 text-sm sm:text-base font-medium leading-normal">
+                                      {option.text}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div className="flex justify-between items-center pt-2">
+                              <span className="text-xs text-slate-400 italic">Answers are compiled and revealed in detail at the end.</span>
+                              <button
+                                onClick={handleNext}
+                                disabled={answers[activeQuestions[currentQuestionIdx].id] === undefined}
+                                className={`px-6 py-3 font-bold text-sm rounded-xl flex items-center space-x-2 transition shadow ${
+                                  answers[activeQuestions[currentQuestionIdx].id] === undefined 
+                                    ? "bg-slate-200 text-slate-400 cursor-not-allowed" 
+                                    : "bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                                }`}
+                              >
+                                <span className="text-white">{currentQuestionIdx < activeQuestions.length - 1 ? "Next Scenario" : "Submit Exam Papers"}</span>
+                                <ArrowRightIcon />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* --- SCREEN 3: RESULTS & LICENSE --- */}
+                        {currentScreen === 'results' && (
+                          <div className="space-y-8 animate-fadeIn">
+                            
+                            {/* Personalization Panel */}
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+                              <div className="border-b border-slate-100 pb-4">
+                                <h3 className="text-xl font-bold text-slate-900">Custom License Personalization</h3>
+                                <p className="text-sm text-slate-500 mt-1">Pick a custom icon representing your primary operational style. Click 'Save License as Image' to download a printable, high-res license file card.</p>
+                              </div>
+
+                              <div className="space-y-2">
+                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Choose Avatar Style:</label>
+                                <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                                  {AVATAR_PRESETS.map((preset, idx) => (
+                                    <button
+                                      key={idx}
+                                      onClick={() => setSelectedAvatar(preset.emoji)}
+                                      className={`p-3 rounded-xl border text-2xl flex flex-col items-center justify-center transition-all ${
+                                        selectedAvatar === preset.emoji 
+                                          ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100 scale-105" 
+                                          : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 bg-white"
+                                      }`}
+                                      title={preset.label}
+                                    >
+                                      <span>{preset.emoji}</span>
+                                      <span className="text-[8px] font-bold text-slate-500 mt-1 uppercase block truncate max-w-full">{preset.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col items-center justify-center space-y-4 pt-4">
+                                <div className="w-full overflow-x-auto p-1 bg-slate-900 rounded-xl flex items-center justify-center shadow-inner">
+                                  <canvas 
+                                    ref={canvasRef} 
+                                    width={800} 
+                                    height={500} 
+                                    className="max-w-full h-auto bg-slate-950 rounded-lg shadow-lg"
+                                    style={{ width: '100%', maxWidth: '650px' }}
+                                  />
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-center gap-3">
+                                  <button 
+                                    onClick={handleDownloadLicenseImage}
+                                    className="px-6 py-3 bg-indigo-600 hover:bg-indigo-50 active:bg-indigo-700 text-white font-bold text-sm rounded-xl flex items-center space-x-2 transition shadow-md shadow-indigo-500/10"
+                                  >
+                                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                    <span className="text-white">Save License as Image</span>
+                                  </button>
+
+                                  <button 
+                                    onClick={() => window.print()}
+                                    className="px-4 py-3 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-900 font-semibold text-sm rounded-xl flex items-center space-x-1.5 transition shadow-sm"
+                                  >
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-3a2 2 0 00-2-2H9a2 2 0 00-2 2v3a2 2 0 002 2zm5-17h3l2 2H7l2-2h3" /></svg>
+                                    <span>Print Page</span>
+                                  </button>
+                                </div>
+
+                                {saveStatus && (
+                                  <span className="text-xs font-semibold text-indigo-600 animate-pulse block">
+                                    {saveStatus}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Report Card */}
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                              <h3 className="text-xl font-bold text-slate-900">Framework Dimension Level Breakdown</h3>
+                              <p className="text-sm text-slate-500">Each level represents your dynamic rating calculated by matching correct decisions against competency benchmarks.</p>
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {pillars.map((p, idx) => {
+                                  const level = results.finalPillarLevels[p.name];
+                                  const Icon = p.icon;
+                                  
+                                  let levelTitle = "Level 1: Awareness";
+                                  let levelDesc = "Knows terminology, defines key terms, and follows established direct operational guidelines.";
+                                  let colorClass = "from-blue-500 to-blue-600 bg-blue-50 border-blue-100 text-blue-700";
+
+                                  if (level === 2) {
+                                    levelTitle = "Level 2: Active Application";
+                                    levelDesc = "Evaluates content critically, checks errors, implements privacy protocols, and coordinates tool integration.";
+                                    colorClass = "from-emerald-500 to-emerald-600 bg-emerald-50 border-emerald-100 text-emerald-700";
+                                  } else if (level === 3) {
+                                    levelTitle = "Level 3: Strategic Leadership";
+                                    levelDesc = "Audits system mechanics, writes governance rules, solves ethical challenges, and leads transformation plans.";
+                                    colorClass = "from-purple-500 to-purple-600 bg-purple-50 border-purple-100 text-purple-700";
+                                  }
+
+                                  return (
+                                    <div key={idx} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 flex flex-col justify-between shadow-sm">
+                                      <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Dimension 0{idx + 1}</span>
+                                          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${colorClass.split(' ').slice(2).join(' ')}`}>
+                                            {levelTitle}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-start space-x-3">
+                                          <div className="p-2 bg-slate-100 text-slate-600 rounded-lg shrink-0 mt-0.5">
+                                            <Icon />
+                                          </div>
+                                          <div>
+                                            <h4 className="font-bold text-slate-900 text-sm leading-tight">{p.name}</h4>
+                                            <p className="text-xs text-slate-500 mt-1 leading-relaxed">{levelDesc}</p>
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <div className="space-y-1.5 pt-2 border-t border-slate-50">
+                                        <div className="flex justify-between text-[9px] text-slate-400 font-bold">
+                                          <span>AWARENESS (L1)</span>
+                                          <span>APPLICATION (L2)</span>
+                                          <span>STRATEGY (L3)</span>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-1">
+                                          <div className={`h-1.5 rounded-full ${level >= 1 ? "bg-gradient-to-r from-indigo-500 to-indigo-600" : "bg-slate-100"}`} />
+                                          <div className={`h-1.5 rounded-full ${level >= 2 ? "bg-gradient-to-r from-emerald-500 to-emerald-600" : "bg-slate-100"}`} />
+                                          <div className={`h-1.5 rounded-full ${level >= 3 ? "bg-gradient-to-r from-purple-500 to-purple-600" : "bg-slate-100"}`} />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Detailed Review Sheets */}
+                            <div className="space-y-4">
+                              <h3 className="text-xl font-bold text-slate-900">Systematic Exam Sheet Review</h3>
+                              <p className="text-sm text-slate-500">Examine correct answers, your submitted answers, and structural framework explanations below.</p>
+
+                              <div className="space-y-4">
+                                {activeQuestions.map((q, qIdx) => {
+                                  const selectedIdx = answers[q.id];
+                                  const option = q.options[selectedIdx];
+                                  const isCorrect = option?.isCorrect;
+
+                                  return (
+                                    <div key={q.id} className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                                      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">Scenario {qIdx + 1} of {activeQuestions.length}</span>
+                                        <span className={`inline-flex items-center space-x-1 text-xs font-bold px-2.5 py-1 rounded-full ${
+                                          isCorrect ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
+                                        }`}>
+                                          {isCorrect ? (
+                                            <>
+                                              <CheckIcon />
+                                              <span>Correct</span>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <XIcon />
+                                              <span>Incorrect</span>
+                                            </>
+                                          )}
+                                        </span>
+                                      </div>
+
+                                      <div className="space-y-2">
+                                        <h4 className="text-slate-900 font-semibold text-base leading-relaxed">{q.question}</h4>
+                                        <div className="grid grid-cols-1 gap-2 pt-2 text-sm">
+                                          {q.options.map((opt, optIdx) => {
+                                            const isSelected = selectedIdx === optIdx;
+                                            let cardStyle = "border-slate-100 bg-slate-50/50 text-slate-500";
+                                            
+                                            if (opt.isCorrect) {
+                                              cardStyle = "border-emerald-200 bg-emerald-50 text-emerald-800 font-medium";
+                                            } else if (isSelected && !opt.isCorrect) {
+                                              cardStyle = "border-rose-200 bg-rose-50 text-rose-800 font-medium";
+                                            }
+
+                                            return (
+                                              <div key={optIdx} className={`p-3 border rounded-xl flex items-start space-x-2.5 ${cardStyle}`}>
+                                                <span className="font-bold shrink-0">{String.fromCharCode(65 + optIdx)}.</span>
+                                                <span className="leading-normal">{opt.text}</span>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+
+                                      <div className="p-3 bg-indigo-50/40 border border-indigo-100 rounded-xl space-y-2.5">
+                                        <div className="flex items-center space-x-2 text-indigo-900 text-xs font-bold uppercase tracking-wider">
+                                          <svg className="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                          <span>Pillar Dimension Diagnostic Rationale</span>
+                                        </div>
+                                        <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                                          {q.explanation}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Retake */}
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                              <div className="text-center sm:text-left">
+                                <h4 className="font-bold text-slate-900 text-base">Want to improve your rating?</h4>
+                                <p className="text-xs text-slate-500 mt-1">Ready to retry? We will filter out all of your completed questions to give you a completely unique 10-question exam run.</p>
+                              </div>
+
+                              <button 
+                                onClick={handleRestart}
+                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold text-sm rounded-xl flex items-center space-x-2 transition shadow-md shadow-indigo-500/10 shrink-0"
+                              >
+                                <svg className="w-4 h-4 text-white animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" /></svg>
+                                <span className="text-white font-bold">Load Fresh Test Paper</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                    </main>
+
+                    <footer className="mt-16 border-t border-slate-200 bg-white py-8">
+                        <div className="max-w-4xl mx-auto px-4 text-center text-xs text-slate-500 space-y-2">
+                            <p>Diagnostic Engine developed in alignment with global AI Literacy guidelines.</p>
+                            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl max-w-2xl mx-auto text-left space-y-2 shadow-inner">
+                                <div>
+                                    <strong>Official Citation:</strong> Digital Education Council. (2025). <em>DEC Executive Briefing #014: AI Literacy For All</em>. Digital Education Council.
+                                </div>
+                                <div>
+                                    <strong>Source Framework:</strong> Visit the official portal detailing the <a href="https://www.digitaleducationcouncil.com/post/digital-education-council-ai-literacy-framework" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-800 font-bold underline">Digital Education Council AI Literacy Framework Portal</a>.
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
